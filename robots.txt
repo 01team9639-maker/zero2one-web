@@ -32,5 +32,6 @@ Allow: /
 User-agent: CCBot
 Allow: /
 
-Sitemap: https://zero2one.sa/sitemap.xml
-Sitemap: https://zero2one.sa/blog/sitemap.xml
+Sitemap: https://zero2one.sa/sitemap-ar.xml
+Sitemap: https://zero2one.sa/blog/sitemap-ar.xml
+Sitemap: https://zero2one.sa/sitemap-en.xml
