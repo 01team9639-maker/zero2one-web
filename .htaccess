@@ -64,9 +64,6 @@ ErrorDocument 404 /404.html
     RewriteRule \.(md|py|sh|lock)$                         - [R=404,L]
     RewriteRule ^(package\.json|package-lock\.json)$        - [R=404,L]
 
-    # Serve the supplied Arabic blog sitemap outside the Hugo-generated blog tree.
-    RewriteRule ^blog/sitemap-ar\.xml$ assets/sitemaps/blog-ar.xml [L]
-
     # a) drop a trailing index.html from any directory URL
     RewriteCond %{THE_REQUEST} \s/+(?:[^\s?]*/)?index\.html[\s?]
     RewriteRule ^(.*/)?index\.html$ /$1 [R=301,L]
