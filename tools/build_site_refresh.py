@@ -529,7 +529,10 @@ def home_body(lang,restore=True):
     if blogfile.exists():
         cards=re.findall(r'<li class=card>[\s\S]*?</li>',blogfile.read_text())[:3]
         blogcard='<ul class="rf-home-blog-cards">'+''.join(cards)+'</ul>'
-    body+=section(p(94 if ar else 82,'h2'),p(95 if ar else 83)+blogcard+a(96 if ar else 84, '/blog/ar/' if ar else '/blog/'),8,'blog')
+    blogcontent=p(95 if ar else 83)+blogcard+a(96 if ar else 84, '/blog/ar/' if ar else '/blog/')
+    # Blog pages use a separate document shell; navigate as the main menu does.
+    blogcontent=re.sub(r'<a\b(?![^>]*\bdata-barba-prevent\b)', '<a data-barba-prevent', blogcontent)
+    body+=section(p(94 if ar else 82,'h2'),blogcontent,8,'blog')
     body+=section(p(98 if ar else 85,'h2'),p(99 if ar else 86)+a(100 if ar else 87),9,'closing')
     for q in ps:
         if not any(r['id']==q['id'] for r in REPORT):
