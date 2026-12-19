@@ -9,7 +9,7 @@ Console:
 
   * did .htaccess actually make it up?  (it is a dotfile — FTP clients hide it)
   * do the retired URLs still redirect, and to the right place?
-  * is every page in sitemap.xml reachable?
+  * is every page in the two sitemaps reachable?
   * does each page's rel=canonical point at itself?
   * do the English/Arabic hreflang pairs both resolve?
 
@@ -213,18 +213,25 @@ def check_redirects(base):
 
 
 def sitemap_urls(base):
-    status, _, body = fetch(base + "/sitemap.xml")
-    if status != 200:
-        report(FAIL, "sitemap.xml", f"HTTP {status}")
-        return []
-    try:
-        dom = minidom.parseString(body)
-    except Exception as e:
-        report(FAIL, "sitemap.xml is not valid XML", str(e))
-        return []
-    urls = [u.getElementsByTagName("loc")[0].firstChild.data
-            for u in dom.getElementsByTagName("url") if u.getElementsByTagName("loc")]
-    report(PASS, f"sitemap.xml — {len(urls)} URLs")
+    """The site has exactly two sitemaps (2026-12-19): English and Arabic."""
+    urls = []
+    for name in ("sitemap-en.xml", "sitemap-ar.xml"):
+        status, _, body = fetch(base + "/" + name)
+        if status != 200:
+            report(FAIL, name, f"HTTP {status}")
+            continue
+        try:
+            dom = minidom.parseString(body)
+        except Exception as e:
+            report(FAIL, f"{name} is not valid XML", str(e))
+            continue
+        found = [u.getElementsByTagName("loc")[0].firstChild.data
+                 for u in dom.getElementsByTagName("url") if u.getElementsByTagName("loc")]
+        report(PASS, f"{name} — {len(found)} URLs")
+        urls += found
+    status, _, _ = fetch(base + "/sitemap.xml")
+    if status == 200:
+        report(FAIL, "sitemap.xml", "old sitemap is still live — only the two language sitemaps should exist")
     return urls
 
 

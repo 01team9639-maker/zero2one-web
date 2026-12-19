@@ -1,18 +1,21 @@
 #!/usr/bin/env python3
 """
-ZERO 2 ONE — sitemap.xml generator + validator
-===============================================
+ZERO 2 ONE — sitemap generator + validator
+==========================================
 
-Scans the main site's pages and (re)writes /sitemap.xml, then validates that
-the output is well-formed XML and contains exactly the expected main-site
-URLs. The generated `/blog/` tree is deliberately excluded because Hugo owns
-its separate sitemap.
+Scans the whole site and (re)writes exactly TWO sitemaps (SEO lead's decision,
+2026-12-19): /sitemap-en.xml (English pages, including the English blog) and
+/sitemap-ar.xml (Arabic pages, including the three direct articles at
+/ar/<slug>/). The old /sitemap.xml and the Hugo-made /blog/sitemap*.xml are
+gone. Pages that say `noindex` (work/team, the old Arabic blog, empty blog
+lists) are never listed — a sitemap says "index this", the page says no.
+It then validates that each file is well-formed XML and contains exactly the
+expected URLs.
 
-Every page exists in two languages — English at `/…` and Arabic at `/ar/…` —
-so each <url> also carries the full set of <xhtml:link rel="alternate">
-hreflang annotations (en, ar, x-default). Google requires the alternates to be
-listed on *both* sides of the pair, which is what the mirrored walk below
-produces.
+Pages that exist in both languages — English at `/…` and Arabic at `/ar/…` —
+carry the full set of <xhtml:link rel="alternate"> hreflang annotations (en,
+ar, x-default) on BOTH sides of the pair, as Google requires. A page with no
+twin (a blog article, a direct Arabic article) lists only itself.
 
 URLs are clean directory URLs (`/services/seo-riyadh/`), never `…/index.html`,
 matching the rel=canonical on each page and the 301s in .htaccess.
@@ -22,7 +25,8 @@ Base URL resolution (first match wins):
     2. env ZERO2ONE_BASE
     3. default https://zero2one.sa
 
-`lastmod` is taken from each file's modification time.
+`lastmod` is the date of the file's last git commit (a fresh checkout gives
+every file the same mtime, which would be a lie); mtime is the fallback.
 
 Usage:
     python3 tools/generate_sitemap.py
@@ -32,6 +36,7 @@ Usage:
 import datetime
 import glob
 import os
+import subprocess
 import sys
 from xml.dom import minidom
 
@@ -40,7 +45,9 @@ import noindex_sections  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DEFAULT_BASE = "https://zero2one.sa"
-OUT = os.path.join(ROOT, "sitemap.xml")
+OUT_EN = os.path.join(ROOT, "sitemap-en.xml")
+OUT_AR = os.path.join(ROOT, "sitemap-ar.xml")
+OLD = os.path.join(ROOT, "sitemap.xml")  # removed on every write
 
 # priority / changefreq per English page
 PRIORITY = {
@@ -58,14 +65,12 @@ def base_url():
     return os.environ.get("ZERO2ONE_BASE", DEFAULT_BASE).rstrip("/")
 
 
-def discover():
-    """Every English page, as a site path ('/', '/about/', '/services/seo-riyadh/')."""
+def _indexable_pages(skip):
+    """Site paths of every indexable index.html. `skip(rel)` excludes subtrees."""
     paths = []
     for f in glob.glob(os.path.join(ROOT, "**", "index.html"), recursive=True):
         rel = os.path.relpath(f, ROOT).replace(os.sep, "/")
-        if rel.split("/")[0] in (
-            "_archive", "ar", "blog", "node_modules", "pages"
-        ):
+        if rel.split("/")[0] in ("_archive", "node_modules", "pages") or skip(rel):
             continue
         # الخريطة تقول «افهرس» والصفحة تقول noindex: تناقض يبلّغ عنه
         # Search Console. الصفحة نفسها هي المرجع — tools/noindex_sections.py
@@ -73,6 +78,18 @@ def discover():
             continue
         paths.append("/" if rel == "index.html" else "/" + rel[: -len("index.html")])
     return sorted(set(paths), key=lambda p: (p.count("/"), p))
+
+
+def discover():
+    """Every indexable English page ('/', '/about/', '/blog/<article>/')."""
+    return _indexable_pages(
+        lambda rel: rel.split("/")[0] == "ar" or rel.startswith("blog/ar/"))
+
+
+def discover_ar():
+    """Every indexable Arabic page, as '/ar/…': site pages + direct articles.
+    The old Arabic blog (/blog/ar/) is noindex and never appears here."""
+    return _indexable_pages(lambda rel: rel.split("/")[0] != "ar")
 
 
 def meta_for(path):
@@ -85,54 +102,71 @@ def lastmod(rel_file):
     f = os.path.join(ROOT, rel_file)
     if not os.path.isfile(f):
         return None
+    try:
+        out = subprocess.run(
+            ["git", "-C", ROOT, "log", "-1", "--format=%cs", "--", rel_file],
+            capture_output=True, text=True, check=True).stdout.strip()
+        if out:
+            return out
+    except (OSError, subprocess.CalledProcessError):
+        pass
     return datetime.date.fromtimestamp(os.path.getmtime(f)).isoformat()
 
 
-def entry(loc, mod, prio, freq, en_url, ar_url):
+def entry(loc, mod, prio, freq, alternates):
+    """alternates: [(hreflang, url)] — empty for a page with no twin."""
+    if not mod:
+        raise SystemExit(f"no lastmod for {loc} — file missing?")
+    links = "".join(
+        f'\n    <xhtml:link rel="alternate" hreflang="{lang}" href="{url}" />'
+        for lang, url in alternates)
     return f"""  <url>
     <loc>{loc}</loc>
     <lastmod>{mod}</lastmod>
     <changefreq>{freq}</changefreq>
-    <priority>{prio}</priority>
-    <xhtml:link rel="alternate" hreflang="en" href="{en_url}" />
-    <xhtml:link rel="alternate" hreflang="ar" href="{ar_url}" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="{en_url}" />
+    <priority>{prio}</priority>{links}
   </url>"""
 
 
+def _file_for(path):
+    return "index.html" if path == "/" else path.lstrip("/") + "index.html"
+
+
+def _twins(base, en_path, en_set, ar_set):
+    """hreflang set for a page and its twin, only when BOTH are indexable."""
+    en_url, ar_url = base + en_path, base + "/ar" + en_path
+    if en_path in en_set and ("/ar" + en_path) in ar_set:
+        return [("en", en_url), ("ar", ar_url), ("x-default", en_url)]
+    return None
+
+
 def build(base):
-    rows, missing = [], []
-    for path in discover():
+    """Return (english_xml, arabic_xml)."""
+    en_paths, ar_paths = discover(), discover_ar()
+    en_set, ar_set = set(en_paths), set(ar_paths)
+    en_rows, ar_rows = [], []
+    for path in en_paths:
         prio, freq = meta_for(path)
-        en_url = base + path
-        ar_url = base + "/ar" + path
-        en_file = "index.html" if path == "/" else path.lstrip("/") + "index.html"
-        ar_file = "ar" + path + "index.html"
+        alt = _twins(base, path, en_set, ar_set) or [("en", base + path)]
+        en_rows.append(entry(base + path, lastmod(_file_for(path)), prio, freq, alt))
+    for ar_path in ar_paths:
+        en_path = ar_path[len("/ar"):] or "/"
+        prio, freq = meta_for(en_path)
+        alt = _twins(base, en_path, en_set, ar_set) or [("ar", base + ar_path)]
+        ar_rows.append(entry(base + ar_path, lastmod(_file_for(ar_path)), prio, freq, alt))
 
-        rows.append(entry(en_url, lastmod(en_file), prio, freq, en_url, ar_url))
-        if os.path.isfile(os.path.join(ROOT, ar_file)):
-            rows.append(entry(ar_url, lastmod(ar_file), prio, freq, en_url, ar_url))
-        else:
-            missing.append(path)
+    def wrap(rows):
+        return ('<?xml version="1.0" encoding="UTF-8"?>\n'
+                '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"\n'
+                '        xmlns:xhtml="http://www.w3.org/1999/xhtml">\n'
+                + "\n".join(rows) + "\n</urlset>\n")
 
-    for path in missing:
-        print(f"  ! no Arabic page for {path} — run tools/build_ar.py", file=sys.stderr)
-
-    return ('<?xml version="1.0" encoding="UTF-8"?>\n'
-            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"\n'
-            '        xmlns:xhtml="http://www.w3.org/1999/xhtml">\n'
-            + "\n".join(rows) + "\n</urlset>\n")
+    return wrap(en_rows), wrap(ar_rows)
 
 
 def expected_locations(base):
-    """Return the canonical EN/AR URL set that the root sitemap must contain."""
-    locations = set()
-    for path in discover():
-        locations.add(base + path)
-        ar_file = "ar" + path + "index.html"
-        if os.path.isfile(os.path.join(ROOT, ar_file)):
-            locations.add(base + "/ar" + path)
-    return locations
+    """(english set, arabic set) of URLs the two sitemaps must contain."""
+    return ({base + p for p in discover()}, {base + p for p in discover_ar()})
 
 
 def validate(path, expected=None):
@@ -163,18 +197,30 @@ def validate(path, expected=None):
 
 
 def main():
-    if "--check" in sys.argv:
-        if not os.path.isfile(OUT):
-            print("sitemap.xml not found")
-            return 1
-        return 0 if validate(OUT, expected_locations(base_url())) else 1
-
     base = base_url()
-    with open(OUT, "w", encoding="utf-8") as fh:
-        fh.write(build(base))
-    print(f"Wrote {os.path.relpath(OUT, ROOT)} (base: {base})")
+    if "--check" in sys.argv:
+        ok = True
+        for out, exp in zip((OUT_EN, OUT_AR), expected_locations(base)):
+            if not os.path.isfile(out):
+                print(f"{os.path.basename(out)} not found")
+                ok = False
+            elif not validate(out, exp):
+                ok = False
+        if os.path.exists(OLD):
+            print("sitemap.xml must not exist — only sitemap-en.xml and sitemap-ar.xml")
+            ok = False
+        return 0 if ok else 1
+
+    en_xml, ar_xml = build(base)
+    for out, xml in ((OUT_EN, en_xml), (OUT_AR, ar_xml)):
+        with open(out, "w", encoding="utf-8") as fh:
+            fh.write(xml)
+        print(f"Wrote {os.path.relpath(out, ROOT)} (base: {base})")
+    if os.path.exists(OLD):
+        os.remove(OLD)
+        print("Removed old sitemap.xml")
     print("-" * 60)
-    return 0 if validate(OUT) else 1
+    return 0 if all(validate(o) for o in (OUT_EN, OUT_AR)) else 1
 
 
 if __name__ == "__main__":

@@ -284,8 +284,9 @@ def audit():
     else:
         add("PASS", "site", "llms-txt", "llms.txt present")
 
-    if not os.path.isfile(os.path.join(ROOT, "sitemap.xml")):
-        add("IMPROVE", "site", "sitemap", "no sitemap.xml")
+    for name in ("sitemap-en.xml", "sitemap-ar.xml"):
+        if not os.path.isfile(os.path.join(ROOT, name)):
+            add("IMPROVE", "site", "sitemap", f"no {name}")
 
     return pages, all_types, findings
 
