@@ -36,7 +36,7 @@ python3 tools/optimize_images.py --png
 | [`build_ar.py`](build_ar.py) | The whole `/ar/` tree, from the English pages + [`ar-dictionary.json`](ar-dictionary.json) |
 | [`build_redirects.py`](build_redirects.py) | The `.htaccess` redirect block, `_redirects`, and the fallback stubs under `pages/` — all from [`redirects.json`](redirects.json) |
 | [`build_form.py`](build_form.py) | `send.php`'s `<select>` whitelist, read out of the real `<option value>`s in both contact pages |
-| [`generate_sitemap.py`](generate_sitemap.py) | `sitemap.xml` (English + Arabic, with hreflang alternates) |
+| [`generate_sitemap.py`](generate_sitemap.py) | `sitemap-en.xml` + `sitemap-ar.xml` — the only two sitemaps (SEO lead, 2026-12-19) |
 | [`build_case_studies.py`](build_case_studies.py) | `/work/<slug>/index.html` for every case in [`portfolio_data.py`](portfolio_data.py) |
 | [`build_portfolio.py`](build_portfolio.py) | The body of `/work/index.html`; preserves the original homepage teaser |
 | [`extract_portfolio_assets.py`](extract_portfolio_assets.py) | `assets/images/work/*.webp` from the company portfolio PDF. Needs `pymupdf` + `pillow`; run only when the source material changes |
@@ -88,7 +88,7 @@ remain in case pages and evidence viewers; listing cards share one visual layout
 python3 tools/build_case_studies.py   # project pages, if the portfolio changed
 python3 tools/build_portfolio.py      # /work/ only; homepage stays unchanged, likewise
 python3 tools/build_ar.py             # mirror it into /ar/
-python3 tools/generate_sitemap.py     # refresh the sitemap
+python3 tools/generate_sitemap.py     # refresh both sitemaps (run it after any blog/direct-article change)
 sh      tools/build.sh                # rebuild the CSS/JS bundles (if those changed)
 python3 tools/build_form.py           # re-sync the form whitelist (if the form changed)
 python3 tools/audit.py                # 0 errors expected
@@ -146,7 +146,7 @@ Overviews — not just ranked. This script checks the signals that matter:
 | Answer-shaped meta description, single `<h1>`, enough extractable text | IMPROVE |
 | robots.txt **welcomes AI crawlers** (GPTBot, ClaudeBot, PerplexityBot, Google-Extended…) | FAIL if blocked / PASS if welcomed |
 | **llms.txt** present (emerging GEO standard) | IMPROVE / PASS |
-| sitemap.xml present | IMPROVE |
+| sitemap-en.xml / sitemap-ar.xml present | IMPROVE |
 
 ```bash
 python3 tools/geo_audit.py
@@ -205,8 +205,13 @@ Exit code = number of ERRORs.
 
 ## `generate_sitemap.py` — sitemap generator + validator
 
-Scans the HTML pages and (re)writes `sitemap.xml` (with `lastmod` from file
-mtime), then validates the XML is well-formed.
+Scans every indexable HTML page and (re)writes exactly two files:
+`sitemap-en.xml` (English pages + the English blog) and `sitemap-ar.xml`
+(Arabic pages + the three direct articles at `/ar/<slug>/`), then deletes the
+old `sitemap.xml` and validates the XML. `noindex` pages (work/team, the old
+Arabic blog, empty blog lists) are skipped. `lastmod` = last git commit date.
+The blog pipeline no longer publishes `blog/sitemap*.xml`; when the English
+blog gets a new article, re-run this and commit the two files.
 
 ```bash
 python3 tools/generate_sitemap.py                       # default base https://zero2one.sa

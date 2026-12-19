@@ -11,7 +11,7 @@ the owner the same day; it is deliberately not in SECTIONS.
 * `follow`   — links on it still pass to the service pages, so nothing is lost.
 * Not in robots.txt on purpose: a `Disallow` would stop Google from fetching the
   page at all, so it would never *see* the noindex and could keep the URL listed.
-* Not in sitemap.xml: a sitemap says "index this", the page says "don't" —
+* Not in the sitemaps: a sitemap says "index this", the page says "don't" —
   Search Console reports that contradiction. generate_sitemap.py skips any page
   whose own robots meta says noindex.
 
@@ -20,7 +20,7 @@ pages from another page's shell (build_case_studies.py copies a service page)
 call `apply()` so a rebuild cannot silently restore `index, follow`.
 
 Usage:
-    python3 tools/noindex_sections.py           # check every page + sitemap.xml
+    python3 tools/noindex_sections.py           # check every page + both sitemaps
     python3 tools/noindex_sections.py --apply   # set the meta on every page
 """
 import os
@@ -31,7 +31,10 @@ import glob
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SECTIONS = ("work", "team")
 ROBOTS = '<meta name="robots" content="noindex, follow" />'
-ROBOTS_RE = re.compile(r'<meta\s+name="robots"\s+content="[^"]*"\s*/?>')
+# Tolerates the Hugo blog's minified HTML (`<meta name=robots content="…">`,
+# attribute quotes dropped) as well as the hand-written site pages.
+ROBOTS_RE = re.compile(
+    r"""<meta\s+name=["']?robots["']?\s+content=(?:"[^"]*"|'[^']*'|[^\s>]*)\s*/?>""", re.I)
 
 
 def is_noindex_path(rel):
@@ -79,16 +82,17 @@ def main():
         if metas != [ROBOTS]:
             problems.append(f"{rel}: robots meta is {metas or 'missing'}")
 
-    sitemap = os.path.join(ROOT, "sitemap.xml")
-    if "--apply" not in sys.argv and os.path.isfile(sitemap):
-        for loc in re.findall(r"<loc>https?://[^/]+(/[^<]*)</loc>", open(sitemap, encoding="utf-8").read()):
-            if is_noindex_path(loc):
-                problems.append(f"sitemap.xml lists a noindex page: {loc}")
+    for name in ("sitemap-en.xml", "sitemap-ar.xml"):
+        sitemap = os.path.join(ROOT, name)
+        if "--apply" not in sys.argv and os.path.isfile(sitemap):
+            for loc in re.findall(r"<loc>https?://[^/]+(/[^<]*)</loc>", open(sitemap, encoding="utf-8").read()):
+                if is_noindex_path(loc):
+                    problems.append(f"{name} lists a noindex page: {loc}")
 
     for p in problems:
         print("  ❌ " + p)
     if not problems and "--apply" not in sys.argv:
-        print(f"✅ {count} pages under {', '.join(SECTIONS)} are noindex and out of sitemap.xml")
+        print(f"✅ {count} pages under {', '.join(SECTIONS)} are noindex and out of the sitemaps")
     return 1 if problems else 0
 
 
