@@ -1,0 +1,68 @@
+{
+  "release": "2026-12-seo-page",
+  "note": "Derived images for ar/services/seo-riyadh/. Nothing here is a new design asset.",
+  "files": [
+    {
+      "file": "assets/images/seo/page-2026-12/article-what-is-seo-480.webp",
+      "from": "https://zero2one.sa/blog/ar/what-is-seo/seo-pptx.ar.webp",
+      "source_sha256": "1c7c8a8ace982df4a2ee09f968354b6257c11841c2b5ea7505565ba56e22edc9",
+      "source_size": "1920x1080",
+      "output_size": "480x270",
+      "bytes": 11618
+    },
+    {
+      "file": "assets/images/seo/page-2026-12/article-what-is-seo-960.webp",
+      "from": "https://zero2one.sa/blog/ar/what-is-seo/seo-pptx.ar.webp",
+      "source_sha256": "1c7c8a8ace982df4a2ee09f968354b6257c11841c2b5ea7505565ba56e22edc9",
+      "source_size": "1920x1080",
+      "output_size": "960x540",
+      "bytes": 26480
+    },
+    {
+      "file": "assets/images/seo/page-2026-12/article-what-is-backlink-480.webp",
+      "from": "https://zero2one.sa/blog/ar/what-is-backlink/backlink.ar.webp",
+      "source_sha256": "39ab0bdc504bf2a5e10691efbc31943ee6b25f8e75700a9cc6c6e3b2d74dc68f",
+      "source_size": "1920x1080",
+      "output_size": "480x270",
+      "bytes": 13330
+    },
+    {
+      "file": "assets/images/seo/page-2026-12/article-what-is-backlink-960.webp",
+      "from": "https://zero2one.sa/blog/ar/what-is-backlink/backlink.ar.webp",
+      "source_sha256": "39ab0bdc504bf2a5e10691efbc31943ee6b25f8e75700a9cc6c6e3b2d74dc68f",
+      "source_size": "1920x1080",
+      "output_size": "960x540",
+      "bytes": 29212
+    },
+    {
+      "file": "assets/images/seo/page-2026-12/article-benefits-of-digital-marketing-480.webp",
+      "from": "https://zero2one.sa/blog/ar/benefits-of-digital-marketing/pdf.ar.webp",
+      "source_sha256": "0db2118b137d86248ca6cee54d915024741836c3c669722a8fe473cb2bce44e2",
+      "source_size": "2229x1253",
+      "output_size": "480x270",
+      "bytes": 19332
+    },
+    {
+      "file": "assets/images/seo/page-2026-12/article-benefits-of-digital-marketing-960.webp",
+      "from": "https://zero2one.sa/blog/ar/benefits-of-digital-marketing/pdf.ar.webp",
+      "source_sha256": "0db2118b137d86248ca6cee54d915024741836c3c669722a8fe473cb2bce44e2",
+      "source_size": "2229x1253",
+      "output_size": "960x540",
+      "bytes": 44870
+    },
+    {
+      "file": "assets/images/seo/page-2026-12/service-ecommerce-platforms-480.webp",
+      "from": "assets/images/seo/owner-review-2026-10/ecommerce-1200.webp (crop 720x405 at 360,120; not mirrored)",
+      "source_sha256": "cd0b0b8253e7878d611accd6ee1bb4ecde6db801484d542efdb136d8c6478027",
+      "output_size": "480x270",
+      "bytes": 18152
+    },
+    {
+      "file": "assets/images/seo/page-2026-12/service-ecommerce-platforms-960.webp",
+      "from": "assets/images/seo/owner-review-2026-10/ecommerce-1200.webp (crop 720x405 at 360,120; not mirrored)",
+      "source_sha256": "cd0b0b8253e7878d611accd6ee1bb4ecde6db801484d542efdb136d8c6478027",
+      "output_size": "960x540",
+      "bytes": 41028
+    }
+  ]
+}
