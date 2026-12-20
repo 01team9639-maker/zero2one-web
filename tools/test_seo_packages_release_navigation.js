@@ -20,7 +20,7 @@ async function jump(p,selector){await p.locator(selector).first().evaluate(e=>{l
     await p.evaluate(url=>barba.go(url),seo);await settled(p,seo);await ready(p);
     assert.equal(await p.evaluate(()=>window.__packageJourney),1,'Warm navigation does not reload');
     await p.waitForFunction(hash=>[...document.querySelectorAll('link[data-seo-studio-review]')].some(e=>e.sheet&&e.href.endsWith('?v='+hash)),cssHash);
-    assert.equal(await p.locator('.seo-package-disclosure').count(),3);assert.equal(await p.locator('#seo-team,.seo-team-card').count(),0);assert.equal(await p.locator('[data-seo-flow]').count(),10);
+    assert.equal(await p.locator('.seo-package-disclosure').count(),3);assert.equal(await p.locator('#seo-team,.seo-team-card').count(),0);assert.equal(await p.locator('[data-seo-flow]').count(),lang==='ar'?11:10,'Flow frames: Arabic = hero + the 10 chapters of the 2026-12 page, English = hero + 9');
     await jump(p,'#seo-packages .seo-plans-grid');
     const first=p.locator('.seo-package-disclosure').first();await first.locator('summary').focus();await p.keyboard.press('Space');await p.waitForTimeout(450);assert.equal(await first.evaluate(e=>e.open),true,'Space opens the native package after warm navigation');
     assert.equal(await first.locator('[data-package-feature]').count(),25);

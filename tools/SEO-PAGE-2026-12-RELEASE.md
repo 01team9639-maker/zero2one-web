@@ -84,6 +84,19 @@ The disabled team block (inside an HTML comment) was renumbered to ribbon/divide
   dividers/ribbons, head/JSON-LD, inlined CSS up to date and first in the Barba container, hero anchor, FAQ, focus rings, article links
   (`data-barba-prevent`, listed in `sitemap-ar.xml`), every asset served, no sideways scroll at 320/390/440/834/1024/1280/1440,
   Barba transition and back/forward. Runs against a local server only; Google endpoints are aborted.
+* `node tools/test_seo_packages_release_navigation.js` (older October test, Arabic + English, warm Barba journey) passes. Its flow-frame
+  count was hard-coded as 10; the Arabic page now has 11 (hero + the 10 chapters of this document), so the test expects 11 for Arabic and
+  still 10 for English. Nothing else in that test was touched.
+* The other eleven October-era SEO tests (`test_seo_bilingual`, `test_seo_footer_release`, `test_seo_owner`, `test_seo_owner_release`,
+  `test_seo_packages`, `test_seo_packages_release`, `test_seo_premium`, `test_seo_release_manifest`, `test_seo_release_navigation`,
+  `test_seo_studio`, `test_seo_studio_release`) were run on `origin/main` (`60cc4cc`) and on this branch (with `rg` on the PATH).
+  **All eleven already fail on `main`**, and ten of them stop at the same first assertion on both trees: a missing report file
+  (`tools/reports/site-refresh/seo-packages-before-2026-10-16.json`), a pinned October commit without `404.html`, a hash of
+  `about/index.html`, the number of "unrelated" HTML files (96 vs 79), the `data-seo-owner-review` stylesheet `main` no longer has, or
+  an approved-copy snapshot. The eleventh, `test_seo_owner_release`, stops at the same assertion (sha256 of the October-approved Arabic
+  copy) with a different actual hash here, because this release deliberately replaces that copy with the SEO lead's document.
+  Since each test aborts at its first failing assertion they cannot vouch for anything after it; `tools/test_seo_dec_2026.js` is the guard
+  for this page. None of these files was edited.
 * Against `origin/main` (`60cc4cc`): `tools/audit.py` 17 errors / 27 warnings (same as before, none on this page),
   `tools/check_links.py --internal-only` 5 broken (same as before), `tools/check_css_collisions.py` clean.
   Outside `<main>` the page differs only in title, description, og/twitter and the Service JSON-LD description.
