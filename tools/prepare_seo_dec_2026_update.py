@@ -261,7 +261,7 @@ class Builder:
         need(m, "old slider controls not found")
         ctl = m.group(0)[:-len("</div>")]            # the controls div; the closing </div> below ends .seo-owner-scroll
         inner = (f'                  {self.h2(c["title"], "seo-services-heading")}\n'
-                 f'                  <div class="seo-owner-scroll" data-home-scroll><div class="seo-cards" data-home-scroll-track tabindex="0" role="region" aria-label="{attr(c["title"])}">\n'
+                 f'                  <div class="seo-owner-scroll" data-home-scroll><div class="seo-cards" data-home-scroll-track tabindex="0" role="region" aria-label="بطاقات الخدمات">\n'
                  + "\n".join(cards) + f'\n                  </div>{ctl}</div>')
         return self.section("seo-services", "whats-included", "orange", inner, "seo-services-heading")
 

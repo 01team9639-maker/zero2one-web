@@ -158,6 +158,7 @@ function collect() {
     })),
     imagesWithoutAlt: q('main img').filter(i => !i.hasAttribute('alt')).length,
     labelledSections: q('main section[aria-labelledby]').map(s => !!document.getElementById(s.getAttribute('aria-labelledby'))),
+    landmarkNames: q('main section[aria-labelledby],main [role="region"][aria-label]').map(e => (e.hasAttribute('aria-label') ? e.getAttribute('aria-label') : t(document.getElementById(e.getAttribute('aria-labelledby'))))),
     unnamedLinks: q('#seo-why a,#seo-results a,#seo-articles a,#faq a').filter(a => !t(a) && !a.getAttribute('aria-label')).length,
   };
 }
@@ -224,6 +225,7 @@ function checkCopy(d, label) {
   assert.ok(strings.length > 100, 'the copy file was read');
   assert.equal(d.imagesWithoutAlt, 0, `${label}: every <img> has an alt attribute`);
   assert.ok(d.labelledSections.every(Boolean), `${label}: every aria-labelledby points at a heading`);
+  assert.deepEqual(d.landmarkNames.filter((n, i) => d.landmarkNames.indexOf(n) !== i), [], `${label}: every region landmark has its own name`);
   assert.equal(d.unnamedLinks, 0, `${label}: every link of the new chapters has a name`);
 }
 
